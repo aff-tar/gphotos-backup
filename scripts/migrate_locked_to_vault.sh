@@ -18,6 +18,26 @@ if ! command -v gocryptfs >/dev/null 2>&1; then
   exit 1
 fi
 
+APPARMOR_LABEL="$(cat /proc/self/attr/current 2>/dev/null || true)"
+if [[ "$APPARMOR_LABEL" == snap.* ]]; then
+  echo "ERROR: Detected snap AppArmor confinement ($APPARMOR_LABEL)." >&2
+  echo "Ubuntu's fusermount3 AppArmor profile blocks FUSE mounts from snap-confined terminals." >&2
+  echo "Run this script from a standard non-snap terminal (e.g., GNOME Terminal, TTY, or SSH)." >&2
+  exit 1
+fi
+
+if [[ ! -r /dev/fuse || ! -w /dev/fuse ]]; then
+  if [[ "${FUSE_SG_REEXEC:-0}" -eq 0 ]] && id -nG "${USER:-$(id -un)}" 2>/dev/null | grep -qw fuse && command -v sg >/dev/null 2>&1; then
+    echo "Activating 'fuse' group for this run (log out and back in to make it permanent)..."
+    export FUSE_SG_REEXEC=1
+    cmd="$(printf '%q ' "$0" "$@")"
+    exec sg fuse -c "$cmd"
+  fi
+  echo "ERROR: No read/write access to /dev/fuse (current groups: $(id -nG))." >&2
+  echo "Add yourself to the 'fuse' group (sudo usermod -aG fuse \"\$USER\") and log out/in, or run under 'newgrp fuse'." >&2
+  exit 1
+fi
+
 SPECIAL_DIR="$ARCHIVE_DIR/Special Folders"
 PLAIN_DIR="$SPECIAL_DIR/Locked folder"
 CIPHER_DIR="$SPECIAL_DIR/Locked_Vault.enc"
@@ -28,18 +48,27 @@ if [[ ! -d "$PLAIN_DIR" ]]; then
   exit 1
 fi
 
+SKIP_INIT=0
 if [[ -e "$CIPHER_DIR" && -n "$(ls -A "$CIPHER_DIR" 2>/dev/null)" ]]; then
-  echo "ERROR: Vault directory already exists and is non-empty: $CIPHER_DIR" >&2
-  exit 1
+  other_files="$(find "$CIPHER_DIR" -mindepth 1 ! -name 'gocryptfs.conf' ! -name 'gocryptfs.diriv' -print -quit)"
+  if [[ -f "$CIPHER_DIR/gocryptfs.conf" && -z "$other_files" ]]; then
+    SKIP_INIT=1
+    echo "Existing initialized empty vault found at $CIPHER_DIR; skipping gocryptfs -init and reusing your saved passphrase & Master Key."
+  else
+    echo "ERROR: Vault directory already exists and contains unexpected files: $CIPHER_DIR" >&2
+    exit 1
+  fi
 fi
 
 mkdir -p "$CIPHER_DIR" "$MOUNT_DIR"
 chmod 700 "$PLAIN_DIR" "$CIPHER_DIR" "$MOUNT_DIR"
 
-echo "=== Step 1: Initialize Encrypted Vault (gocryptfs) ==="
-echo "You will be prompted to create a strong passphrase."
-echo "IMPORTANT: Save the printed Master Key in your password manager!"
-gocryptfs -init "$CIPHER_DIR"
+if [[ "$SKIP_INIT" -eq 0 ]]; then
+  echo "=== Step 1: Initialize Encrypted Vault (gocryptfs) ==="
+  echo "You will be prompted to create a strong passphrase."
+  echo "IMPORTANT: Save the printed Master Key in your password manager!"
+  gocryptfs -init "$CIPHER_DIR"
+fi
 
 echo ""
 echo "=== Step 2: Mounting Vault & Copying Files ==="

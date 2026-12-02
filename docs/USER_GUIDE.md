@@ -278,3 +278,7 @@ Takeout exports Google Photos' Locked Folder in plaintext under `ARCHIVE_DIR/Spe
    ./scripts/lock_vault.sh     # Immediately unmounts and locks
    ```
 3. **Also delete old Takeout `.zip` / staging files** once verified, as raw zips contain unencrypted copies of `"Locked folder"`.
+
+> **Ubuntu / AppArmor & `/dev/fuse` notes:**
+> - **Use a non-snap terminal:** Ubuntu's `fusermount3` AppArmor profile blocks FUSE mounts started inside snap-packaged terminals. Run the vault scripts from a standard terminal (GNOME Terminal, TTY, or SSH).
+> - **`fuse` group permissions:** If `/dev/fuse` is `0660` (`root:fuse`), ensure your user belongs to `fuse` (`sudo usermod -aG fuse "$USER"` and re-login). The vault scripts also auto-activate `sg fuse` (with `-allow_other` on `0700` dirs) if your current desktop session hasn't picked up the `fuse` group yet.
