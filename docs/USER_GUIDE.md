@@ -251,13 +251,22 @@ If you also have older uploaded camera folders sitting in Google Drive outside G
    - `drive-missing.txt` — not matched by MD5, filename, or stem anywhere locally.
    - `drive-better-quality.txt` — strictly larger Drive file matched by filename/stem (**review carefully**: generic camera stems such as `FHD0022` or `FILE0002` can collide across unrelated years, so pull into a separate `FROM_GDRIVE/` folder rather than overwriting `ALL_PHOTOS/` blindly).
    - `drive-variants.txt` — smaller/equal different-MD5 variants left untouched for manual inspection.
-4. **Pull safely into a separate directory:**
+4. **Pull safely into a separate directory, then run intelligent visual triage & merge:**
    ```bash
    mkdir -p /mnt/photos-backup/archive/FROM_GDRIVE/{missing,better_quality}
    rclone copy "gdrive:<Remote Folder>" /mnt/photos-backup/archive/FROM_GDRIVE/missing \
      --files-from logs/drive-missing.txt --transfers 2 --tpslimit 10
    rclone copy "gdrive:<Remote Folder>" /mnt/photos-backup/archive/FROM_GDRIVE/better_quality \
      --files-from logs/drive-better-quality.txt --transfers 2 --tpslimit 10
+
+   # Pixel MD5 + dHash/MAE + ffprobe/ffmpeg triage:
+   python3 scripts/triage_gdrive_media.py --archive-dir /mnt/photos-backup/archive --analyze-better-quality
+   python3 scripts/triage_gdrive_media.py --archive-dir /mnt/photos-backup/archive --refine-mismatches
+   python3 scripts/triage_gdrive_media.py --archive-dir /mnt/photos-backup/archive --apply-better-quality
+   python3 scripts/triage_gdrive_media.py --archive-dir /mnt/photos-backup/archive --merge-missing
+
+   # Upload staged missing media & albums back to Google Photos (via rclone gphotos: or Chrome):
+   ./scripts/upload_missing_to_gphotos.sh
    ```
 
 ---
