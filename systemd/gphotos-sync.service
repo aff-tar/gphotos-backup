@@ -1,0 +1,12 @@
+[Unit]
+Description=Google Photos Incremental Backup (gphotos-cdp)
+After=network-online.target docker.service
+Wants=network-online.target
+# Uncomment and adjust if storing ARCHIVE_DIR on a separate mounted volume:
+# RequiresMountsFor=/mnt/photos-backup
+
+[Service]
+Type=oneshot
+ExecStart=%h/gphotos-backup/scripts/4_gphotos_incremental.sh
+StandardOutput=journal
+StandardError=journal

@@ -1,0 +1,11 @@
+[Unit]
+Description=Run Google Photos Incremental Backup daily (or change OnCalendar to weekly)
+
+[Timer]
+# Daily at 03:00 local time. For weekly (Sundays at 03:00), use: Sun *-*-* 03:00:00
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

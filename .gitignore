@@ -1,0 +1,46 @@
+# Secrets, credentials & environment config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.pgp
+*cookies*
+*curl*
+urls.txt
+.rclone.conf
+
+# Live browser auth state & sync checkpoints (contains Google session cookies / photo URLs)
+cdp-profile/
+cdp-state/
+
+# Generated runtime logs, inventories, manifests, and audit reports
+logs/
+state/
+*.log
+drive-photos-inventory.json
+drive-audit-report.md
+drive-missing.txt
+drive-better-quality.txt
+drive-variants.txt
+pending-removals-*.txt
+*.sha256
+
+# Local binaries & extracted/archived media
+bin/*
+!bin/.gitkeep
+staging/
+archive/
+
+# Private notes & local runbooks (never publish)
+*PRIVATE*
+*private*
+*.local.md
+PROCESS_AND_ACTION_ITEMS.md
+
+# Python cache & OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db

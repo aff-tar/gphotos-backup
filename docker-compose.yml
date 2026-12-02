@@ -1,0 +1,47 @@
+services:
+  gphotos-cdp:
+    image: davidecavestro/gphotos-cdp:latest
+    container_name: gphotos-cdp
+    user: "${PUID:-1000}:${PGID:-1000}"
+    working_dir: /download
+    # Image entrypoint is:
+    #   /usr/local/bin/gphotos-cdp -v -dev -headless -dldir /download -run /usr/local/bin/save.sh
+    # Setting GPHOTOS_CDP_ARGS appends extra flags (e.g., "-start <url>" for one-time cutover).
+    command: ${GPHOTOS_CDP_ARGS:-}
+    cap_add:
+      - SYS_ADMIN
+    shm_size: "512mb"
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./cdp-profile:/tmp/gphotos-cdp
+      - ./cdp-state:/download
+      - ${ARCHIVE_DIR}:/dest
+      - ./scripts/save.sh:/usr/local/bin/save.sh:ro
+    environment:
+      - DEST_DIR=/dest
+      - TZ=${TZ:-UTC}
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - IGNORE_REGEX=${IGNORE_REGEX:-}
+    restart: "no"
+
+  # One-time interactive login / re-login browser: ./scripts/3_gphotos_auth.sh
+  gphotos-auth:
+    image: lscr.io/linuxserver/chromium:latest
+    container_name: gphotos-auth
+    profiles:
+      - auth
+    security_opt:
+      - seccomp:unconfined
+    shm_size: "1gb"
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - ./cdp-profile:/config/.config/chromium
+    environment:
+      - PUID=${PUID:-1000}
+      - PGID=${PGID:-1000}
+      - TZ=${TZ:-UTC}
+      - CHROME_CLI=--password-store=basic --no-first-run https://photos.google.com/
+    restart: "no"
