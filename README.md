@@ -14,7 +14,10 @@ Instead of locking media inside a database or third-party gallery app, this suit
 
 | Component | Purpose |
 | :--- | :--- |
-| [scripts/1_download_takeout.sh](scripts/1_download_takeout.sh) | Resumable Google Takeout downloader supporting Chrome `Copy as cURL (bash)` or Netscape `cookies.txt` |
+| [scripts/0_start.sh](scripts/0_start.sh) | Unified bootstrap menu/CLI (`manual-takeout`, `gdrive-takeout`, or `no-takeout`) |
+| [scripts/1_download_takeout.sh](scripts/1_download_takeout.sh) | Option 1 downloader: resumable Takeout fetch via `--from-curl` or Netscape `cookies.txt` |
+| [scripts/1b_download_takeout_gdrive.sh](scripts/1b_download_takeout_gdrive.sh) | Option 2 downloader: automated `rclone` pull from Google Drive with optional parallel unpack |
+| [scripts/1c_bootstrap_no_takeout.sh](scripts/1c_bootstrap_no_takeout.sh) | Option 3 bootstrap: optional `rclone` Drive media seed + `gphotos-cdp` full crawl from day 1 |
 | [scripts/unpack_ready_zips.sh](scripts/unpack_ready_zips.sh) | Incremental `.zip` verifier & extractor (`unzip -tq` + `unzip -q -o`) tracked via `.extracted.manifest` |
 | [scripts/2_ingest_takeout.sh](scripts/2_ingest_takeout.sh) | One-time historical ingest via **GPTH Neo** (`bin/gpth`) + `exiftool` into `ALL_PHOTOS/` and `Albums/` |
 | [scripts/3_gphotos_auth.sh](scripts/3_gphotos_auth.sh) | Persistent Chromium login (`host Chrome` or containerized noVNC on `https://127.0.0.1:3001`) |
@@ -38,8 +41,12 @@ Instead of locking media inside a database or third-party gallery app, this suit
    chmod 755 scripts/*.sh scripts/*.py
    ```
 2. **Edit `.env`** to set `ARCHIVE_DIR`, `STAGING_DIR`, `MOUNT_POINT`, `TZ`, `PUID`, and `PGID`.
-3. **Install prerequisites:** `docker` (with Compose plugin), `python3`, `unzip`, `exiftool`, `rclone`, and `gocryptfs` (optional for Locked Folder vault), plus place the **GPTH Neo** Linux binary at `bin/gpth` (`chmod +x bin/gpth`).
-4. **Follow the full step-by-step instructions in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).**
+3. **Install prerequisites:** `docker` (with Compose plugin), `python3`, `unzip`, `exiftool`, `rclone`, and `gocryptfs` (optional for Locked Folder vault), plus place the **GPTH Neo** Linux binary at `bin/gpth` (`chmod +x bin/gpth`) if using Option 1 or 2.
+4. **Run the unified starter (`scripts/0_start.sh`)** and choose your starting option (or pass `--mode manual-takeout` / `--mode gdrive-takeout` / `--mode no-takeout`):
+   ```bash
+   ./scripts/0_start.sh
+   ```
+5. **Follow the full step-by-step instructions in [docs/USER_GUIDE.md](docs/USER_GUIDE.md).**
 
 ---
 

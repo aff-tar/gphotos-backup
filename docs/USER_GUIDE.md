@@ -80,52 +80,54 @@ Edit `.env`:
 
 ---
 
-## 4. Phase 1: Full Historical Baseline (Google Takeout)
+## 4. Initial Bootstrap: 3 Starting Options (`scripts/0_start.sh`)
 
-### Step 4.1 — Create the Export
-1. Open [Google Takeout](https://takeout.google.com/).
-2. **Deselect all**, then select only **Google Photos** → **All photo albums included**.
-3. Choose:
-   - **Delivery method:** *Send download link via email* (uses 0 Drive quota) **or** *Add to Drive* (if you have spare Drive space and prefer pulling with `rclone`).
-   - **Frequency:** Export once.
-   - **File type & size:** `.zip`, **50 GB** chunks.
+Run `./scripts/0_start.sh` with no flags for an interactive menu, or pass `--mode`:
 
-### Step 4.2 — Download Takeout Zips
-
-- **If using Google Drive (`rclone copy`):**
+### Option 1 — Manual Takeout Download (`--mode manual-takeout`)
+Best when exporting via **Send download link via email** (uses **0 GB** Drive quota) on [Google Takeout](https://takeout.google.com/) (`.zip`, **50 GB** chunks, **Google Photos → All photo albums included**).
+- Either download the `.zip` files in Chrome into `$STAGING_DIR/zips` and run:
   ```bash
-  mkdir -p /mnt/photos-backup/staging/zips
-  rclone copy "gdrive:Takeout" /mnt/photos-backup/staging/zips \
-    --include "takeout-*.zip" \
-    --transfers 2 \
-    --stats 30s
+  ./scripts/0_start.sh --mode manual-takeout --already-downloaded
   ```
-- **If using browser email links (`1_download_takeout.sh`):**
-  - Open Google Takeout in Chrome, start one download, cancel it, open `Ctrl+J` or DevTools Network tab, right-click the download request → **Copy as cURL (bash)**, and save into `/mnt/photos-backup/staging/curl.txt` (`chmod 600`).
-  - Run with `--parts N` (total number of zip parts):
-    ```bash
-    chmod 600 /mnt/photos-backup/staging/curl.txt
-    ./scripts/1_download_takeout.sh \
-      --from-curl /mnt/photos-backup/staging/curl.txt \
-      --parts 28
-    rm -f /mnt/photos-backup/staging/curl.txt
-    ```
+- Or paste a Chrome DevTools **Copy as cURL (bash)** request to `/mnt/photos-backup/staging/curl.txt` (`chmod 600`):
+  ```bash
+  ./scripts/0_start.sh --mode manual-takeout \
+    --from-curl /mnt/photos-backup/staging/curl.txt \
+    --parts 28
+  rm -f /mnt/photos-backup/staging/curl.txt
+  ```
+- Or provide a Takeout URL list (`urls.txt`) + exported Netscape browser `cookies.txt` (`chmod 600`):
+  ```bash
+  ./scripts/0_start.sh --mode manual-takeout \
+    --urls /mnt/photos-backup/staging/urls.txt \
+    --cookies /mnt/photos-backup/staging/cookies.txt
+  rm -f /mnt/photos-backup/staging/cookies.txt
+  ```
 
-### Step 4.3 — Verify & Extract Zips
-Run `unpack_ready_zips.sh` (can be run while downloads trickle in; records completed archives in `.extracted.manifest` using filename + byte size):
+### Option 2 — Automated Takeout Download from Google Drive (`--mode gdrive-takeout`)
+Best when exporting via **Add to Drive** on [Google Takeout](https://takeout.google.com/) and `rclone` (`gdrive:`) is configured:
 ```bash
-./scripts/unpack_ready_zips.sh
+./scripts/0_start.sh --mode gdrive-takeout \
+  --remote "gdrive:Takeout" \
+  --transfers 2 \
+  --parallel-unpack
 ```
+This calls [scripts/1b_download_takeout_gdrive.sh](scripts/1b_download_takeout_gdrive.sh), optionally verifies and unpacks completed `.zip` parts in the background via [scripts/unpack_ready_zips.sh](scripts/unpack_ready_zips.sh), and runs [scripts/2_ingest_takeout.sh](scripts/2_ingest_takeout.sh) `--skip-extract`.
 
-### Step 4.4 — Run GPTH Neo Ingest
-Run inside `tmux` or `screen` (multi-hour job for large libraries):
+### Option 3 — No Takeout at All (`--mode no-takeout`)
+> **Why `gphotos-cdp` instead of `rclone googlephotos`:** Google removed `photoslibrary.readonly` on March 31, 2025, so `rclone` can no longer list full personal Google Photos libraries. Named album symlinks (`Albums/`) and Trash/Locked Folder exports still require Takeout (Options 1 or 2), whereas Option 3 builds `ALL_PHOTOS/YYYY/MM/` without Takeout.
+
 ```bash
-# Because zips were already extracted by unpack_ready_zips.sh:
-./scripts/2_ingest_takeout.sh --skip-extract
-```
-*(Omit `--skip-extract` if you want `2_ingest_takeout.sh` to verify, extract, and ingest in a single run.)*
+# Optionally import a Google Drive media folder first, then crawl Google Photos from day 1:
+./scripts/0_start.sh --mode no-takeout --gdrive-media "gdrive:Photos"
 
-Verify output counts when finished:
+# Or crawl Google Photos only from the very oldest photo:
+./scripts/0_start.sh --mode no-takeout
+```
+This calls [scripts/1c_bootstrap_no_takeout.sh](scripts/1c_bootstrap_no_takeout.sh), routes any imported Drive media through [scripts/save.sh](scripts/save.sh) (EXIF/date sorting + SHA-256 deduplication), runs browser login if needed, and starts `gphotos-cdp` with no `-start` anchor (`cdp-state/.lastdone` checkpoints progress across runs).
+
+### Verify Phase 1 Output & Reclaim Staging Space (Options 1 & 2)
 ```bash
 du -sh /mnt/photos-backup/archive/ALL_PHOTOS
 find /mnt/photos-backup/archive/ALL_PHOTOS -type f | wc -l
