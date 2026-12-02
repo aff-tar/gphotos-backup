@@ -63,12 +63,10 @@ if command -v rclone >/dev/null 2>&1 && rclone listremotes 2>/dev/null | grep -q
     done < <(find "$STAGE_DIR/_NO_ALBUM" -mindepth 1 -maxdepth 1 -type d | sort)
   fi
 
-  while IFS= read -r alb_path; do
-    [[ -z "$alb_path" ]] && continue
-    alb_name="$(basename "$alb_path")"
-    echo "Uploading album '$alb_name' -> gphotos:album/$alb_name ..."
-    rclone copy "$alb_path" "gphotos:album/$alb_name" --max-depth 1 "${RCLONE_ARGS[@]}"
-  done <<< "$ALBUM_DIRS"
+  if [[ -n "$ALBUM_DIRS" ]]; then
+    echo "Uploading all staged albums -> gphotos:album/<AlbumName> (single session)..."
+    rclone copy "$STAGE_DIR" "gphotos:album" --exclude "_NO_ALBUM/**" --max-depth 2 "${RCLONE_ARGS[@]}"
+  fi
 
   echo "Upload pass complete (log: $LOG_FILE)."
 else
