@@ -272,10 +272,19 @@ Takeout exports Google Photos' Locked Folder in plaintext under `ARCHIVE_DIR/Spe
    ```
    This initializes `ARCHIVE_DIR/Special Folders/Locked_Vault.enc`, mounts it temporarily, copies all files via `rsync`, verifies file count and bit-for-bit `sha256sum` parity, and asks you to type `YES` before removing the plaintext directory.
    > **Save the printed `gocryptfs` Master Key in your password manager!**
-2. **Day-to-day access:**
+2. **Day-to-day access (CLI or GNOME GUI shortcut):**
    ```bash
-   ./scripts/unlock_vault.sh   # Mounts Locked_Unlocked (auto-locks after 15m idle)
-   ./scripts/lock_vault.sh     # Immediately unmounts and locks
+   ./scripts/unlock_vault.sh     # CLI unlock (auto-locks after 15m idle)
+   ./scripts/unlock_vault_gui.sh # Native Zenity password dialog + opens file manager via xdg-open
+   ./scripts/lock_vault.sh       # Immediately unmounts and locks
+   ```
+   To add **Unlock Locked Photos Vault** (with a right-click **Lock Vault Now** action) to your GNOME application launcher (`zenity` + `xdg-open` required):
+   ```bash
+   mkdir -p ~/.local/share/applications
+   sed "s|/path/to/gphotos-backup|$PWD|g" desktop/gphotos-locked-vault.desktop.example \
+     > ~/.local/share/applications/gphotos-locked-vault.desktop
+   chmod 644 ~/.local/share/applications/gphotos-locked-vault.desktop
+   update-desktop-database ~/.local/share/applications
    ```
 3. **Also delete old Takeout `.zip` / staging files** once verified, as raw zips contain unencrypted copies of `"Locked folder"`.
 

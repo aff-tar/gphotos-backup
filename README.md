@@ -25,7 +25,8 @@ Instead of locking media inside a database or third-party gallery app, this suit
 | [scripts/save.sh](scripts/save.sh) | `gphotos-cdp` per-item hook: EXIF/filename/mtime date sorting + SHA-256 deduplication |
 | [scripts/5_reconcile_changes.sh](scripts/5_reconcile_changes.sh) & [scripts/reconcile_archive.py](scripts/reconcile_archive.py) | Album membership sync & read-only/approval-gated deletion quarantine (`_Removed_Pending_Purge/`) |
 | [scripts/6_audit_drive_photos.py](scripts/6_audit_drive_photos.py) | Compares an `rclone lsjson` Google Drive media inventory against local `ALL_PHOTOS/` by MD5 and filename/stem |
-| [scripts/migrate_locked_to_vault.sh](scripts/migrate_locked_to_vault.sh), [unlock_vault.sh](scripts/unlock_vault.sh), [lock_vault.sh](scripts/lock_vault.sh) | Encrypts `Special Folders/Locked folder` into an idle-locking `gocryptfs` FUSE vault |
+| [scripts/migrate_locked_to_vault.sh](scripts/migrate_locked_to_vault.sh), [unlock_vault.sh](scripts/unlock_vault.sh), [unlock_vault_gui.sh](scripts/unlock_vault_gui.sh), [lock_vault.sh](scripts/lock_vault.sh) | Encrypts `Special Folders/Locked folder` into an idle-locking `gocryptfs` FUSE vault (CLI & Zenity GUI) |
+| [desktop/gphotos-locked-vault.desktop.example](desktop/gphotos-locked-vault.desktop.example) | Desktop launcher shortcut template (`zenity` password dialog + `xdg-open` file manager) |
 | [docker-compose.yml](docker-compose.yml) | Runs `davidecavestro/gphotos-cdp` (sync) and `lscr.io/linuxserver/chromium` (auth) |
 | [systemd/gphotos-sync.service](systemd/gphotos-sync.service) & [systemd/gphotos-sync.timer](systemd/gphotos-sync.timer) | User `systemd` service/timer for unattended daily or weekly syncs |
 

@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Unlock Locked Photos Vault
+Comment=Unlock and open the encrypted Google Photos Locked folder (auto-locks after 15m idle)
+Exec=/path/to/gphotos-backup/scripts/unlock_vault_gui.sh
+Icon=folder-locked
+Terminal=false
+Categories=Utility;Security;
+Actions=Lock;
+
+[Desktop Action Lock]
+Name=Lock Vault Now
+Exec=/path/to/gphotos-backup/scripts/lock_vault.sh
